@@ -302,8 +302,8 @@ class ProductProduct(models.Model):
             if hasattr(seller, "discount"):
                 price_unit = price_unit * (1 - seller.discount / 100.0)
             if hasattr(seller, "discount2") and hasattr(seller, "discount3"):
-                price_unit = price_unit * (1 - seller.discount2 / 100.0)
-                price_unit = price_unit * (1 - seller.discount3 / 100.0)
+                price_unit *= 1 - getattr(seller, "discount2", 0.0) / 100.0
+                price_unit *= 1 - getattr(seller, "discount3", 0.0) / 100.0
             if seller.currency_id and seller.currency_id != company.currency_id:
                 price_unit = seller.currency_id._convert(
                     price_unit,
