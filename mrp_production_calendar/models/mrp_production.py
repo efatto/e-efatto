@@ -119,10 +119,6 @@ class MrpProduction(models.Model):
                 ]
             if commands:
                 production.workorder_ids = commands
-            for workorder in production.workorder_ids.filtered(
-                "parallel_qty_production"
-            ):
-                workorder.duration_expected = workorder._get_duration_expected()
         return res
 
     @api.onchange("product_qty")

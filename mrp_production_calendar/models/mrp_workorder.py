@@ -154,6 +154,18 @@ class MrpWorkorder(models.Model):
                 production_to_replan._plan_workorders(replan=True)
         return res
 
+    @api.depends("parallel_qty_production")
+    def _compute_duration_expected(self):
+        # Extra dependency on parallel_qty_production; the split duration is
+        # applied here because the base method skips workorders whose
+        # qty_producing equals qty_production.
+        res = super()._compute_duration_expected()
+        for workorder in self.filtered(
+            lambda wo: wo.parallel_qty_production and wo.state not in ("done", "cancel")
+        ):
+            workorder.duration_expected = workorder._get_duration_expected()
+        return res
+
     def _get_duration_expected(self, alternative_workcenter=False, ratio=1):
         self.ensure_one()
         # if parallel execution is enabled and there is more than 1 optional workcenter,

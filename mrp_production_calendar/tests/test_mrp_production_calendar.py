@@ -160,3 +160,28 @@ class TestMrpProductionCalendar(TestProductionData):
         #     >= max(parallel_workorder.mapped("date_finished"))
         # )
         # todo check a possible hole in a workcenter planning
+
+    def test_02_parallel_duration_recompute(self):
+        production_form = Form(self.env["mrp.production"])
+        production_form.product_id = self.top_product
+        production_form.product_qty = 10
+        production_form.bom_id = self.main_bom
+        production = production_form.save()
+        operation = self.parallel_routing_3
+        operation.optional_parallel_workcenter_ids = [
+            Command.unlink(operation.optional_parallel_workcenter_ids[-1].id)
+        ]
+        workorders = production.workorder_ids.filtered(
+            lambda wo: wo.operation_id == operation
+        )
+        self.assertEqual(
+            len(workorders), len(operation.optional_parallel_workcenter_ids)
+        )
+        for workorder in workorders:
+            duration = (
+                workorder.operation_id.time_cycle_manual
+                * production.product_qty
+                / len(operation.optional_parallel_workcenter_ids)
+                / workorder.workcenter_id.default_capacity
+            )
+            self.assertAlmostEqual(workorder.duration_expected, duration)
